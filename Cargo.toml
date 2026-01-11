@@ -1,0 +1,15 @@
+[package]
+name = "shadowhook-rs"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+clear-cache = "0.1"
+libc = "1.0.0-alpha.2"
+
+[build-dependencies]
+cmake = "0.1"
+bindgen = "0.72"

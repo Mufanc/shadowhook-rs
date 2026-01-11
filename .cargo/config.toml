@@ -1,0 +1,2 @@
+[env]
+PATH_EX = { value = ".cargo/bin", relative = true }
