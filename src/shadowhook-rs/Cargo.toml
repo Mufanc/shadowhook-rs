@@ -1,0 +1,14 @@
+[package]
+name = "shadowhook-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = { workspace = true }
+clear-cache = { workspace = true }
+libc = { workspace = true }
+memfd = { workspace = true }
+
+[build-dependencies]
+cmake = { workspace = true }
+bindgen = { workspace = true }

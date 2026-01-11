@@ -30,7 +30,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             ndk_root.join("build/cmake/android.toolchain.cmake"),
         )
         .define("CMAKE_BUILD_TYPE", env::var("PROFILE")?)
-        .build_target("shadowhook");
+        .build_target("shadowhook_libs");
 
     let dst = config.build();
 
