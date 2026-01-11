@@ -6,8 +6,8 @@ edition = "2024"
 [dependencies]
 anyhow = { workspace = true }
 clear-cache = { workspace = true }
-libc = { workspace = true }
 memfd = { workspace = true }
+thiserror = { workspace = true }
 
 [build-dependencies]
 cmake = { workspace = true }

@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+
+set -eux
+
+adb push "$1" /data/local/tmp/shadowhook-rs
+adb shell chmod +x /data/local/tmp/shadowhook-rs
+shift
+adb shell /data/local/tmp/shadowhook-rs "$@"

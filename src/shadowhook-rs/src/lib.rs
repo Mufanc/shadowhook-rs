@@ -1,12 +1,16 @@
+mod error;
+
 #[allow(non_upper_case_globals, non_camel_case_types, non_snake_case)]
-mod bindings {
+pub mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
 
-use anyhow::Result;
-pub use bindings::*;
-use libc::c_int;
-use memfd::{FileSeal, MemfdOptions};
+use crate::bindings::{
+    shadowhook_mode_t, shadowhook_mode_t_SHADOWHOOK_MODE_MULTI,
+    shadowhook_mode_t_SHADOWHOOK_MODE_SHARED, shadowhook_mode_t_SHADOWHOOK_MODE_UNIQUE,
+};
+use crate::error::ShadowHookError;
+use memfd::{FileSeal, Memfd, MemfdOptions};
 use std::ffi::c_void;
 use std::io::{Seek, SeekFrom, Write};
 use std::os::fd::AsRawFd;
@@ -20,7 +24,14 @@ extern "C" fn __clear_cache(begin: *const c_void, end: *const c_void) {
     }
 }
 
-pub fn init(default_mode: shadowhook_mode_t, debuggable: bool) -> Result<c_int> {
+#[repr(u32)]
+pub enum HookMode {
+    Shared = shadowhook_mode_t_SHADOWHOOK_MODE_SHARED,
+    Multi = shadowhook_mode_t_SHADOWHOOK_MODE_MULTI,
+    Unique = shadowhook_mode_t_SHADOWHOOK_MODE_UNIQUE,
+}
+
+fn prepare_memfd() -> anyhow::Result<Memfd> {
     let fd = MemfdOptions::default()
         .allow_sealing(true)
         .create("libshadowhook_nothing.so")?;
@@ -37,8 +48,19 @@ pub fn init(default_mode: shadowhook_mode_t, debuggable: bool) -> Result<c_int> 
         FileSeal::SealSeal,
     ])?;
 
-    // Todo:
-    let code = unsafe { shadowhook_init(default_mode, debuggable, fd.as_raw_fd()) };
+    Ok(fd)
+}
 
-    Ok(code)
+pub fn init(default_mode: HookMode, debuggable: bool) -> Result<(), ShadowHookError> {
+    let fd = prepare_memfd()?;
+
+    let errno = unsafe {
+        bindings::shadowhook_init(
+            default_mode as shadowhook_mode_t,
+            debuggable,
+            fd.as_raw_fd(),
+        )
+    };
+
+    ShadowHookError::result(errno)
 }

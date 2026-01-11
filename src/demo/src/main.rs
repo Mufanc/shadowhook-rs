@@ -1,8 +1,9 @@
 use anyhow::Result;
 use libc::{c_char, c_int, mode_t};
-use shadowhook_rs::{
+use shadowhook_rs::HookMode;
+use shadowhook_rs::bindings::{
     shadowhook_get_errno, shadowhook_hook_sym_name,
-    shadowhook_mode_t_SHADOWHOOK_MODE_UNIQUE, shadowhook_to_errmsg,
+    shadowhook_to_errmsg,
 };
 use std::ffi::CStr;
 use std::fs::File;
@@ -22,7 +23,7 @@ extern "C" fn my_openat(
 ) -> c_int {
     println!("my_openat: dirfd={dirfd} pathname={pathname:?} flags={flags} mode={mode}");
 
-    let fd = unsafe { (mem::transmute::<_, OpenatFn>(ORIG))(dirfd, pathname, flags, mode) };
+    let fd = unsafe { mem::transmute::<_, OpenatFn>(ORIG)(dirfd, pathname, flags, mode) };
 
     println!("my_openat: result={fd}");
 
@@ -39,32 +40,21 @@ fn print_error() {
 }
 
 fn main() -> Result<()> {
-    println!("main");
+    shadowhook_rs::init(HookMode::Unique, true)?;
 
-    loop {
-        unsafe {
-            let res = shadowhook_rs::init(shadowhook_mode_t_SHADOWHOOK_MODE_UNIQUE, true)?;
+    unsafe {
+        #[allow(static_mut_refs)]
+        let stub = shadowhook_hook_sym_name(
+            c"libc.so".as_ptr(),
+            c"__openat".as_ptr(),
+            my_openat as _,
+            &ORIG as *const _ as _,
+        );
 
-            if res != 0 {
-                print_error();
-                break;
-            }
-
-            #[allow(static_mut_refs)]
-            let stub = shadowhook_hook_sym_name(
-                c"libc.so".as_ptr(),
-                c"__openat".as_ptr(),
-                my_openat as _,
-                &ORIG as *const _ as _,
-            );
-
-            if stub.is_null() {
-                print_error();
-                break;
-            }
+        if stub.is_null() {
+            print_error();
+            return Ok(());
         }
-
-        break;
     }
 
     let mut mkshrc = String::new();

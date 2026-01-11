@@ -1,2 +1,8 @@
+[target.aarch64-linux-android]
+runner = ".cargo/bin/android-runner"
+
+[target.test]
+runner = ".cargo/bin/android-runner"
+
 [env]
 PATH_EX = { value = ".cargo/bin", relative = true }
