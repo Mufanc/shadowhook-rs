@@ -1,0 +1,3 @@
+[submodule "src/shadowhook-rs/shadowhook"]
+	path = src/shadowhook-rs/shadowhook
+	url = https://github.com/Mufanc/ShadowHook
